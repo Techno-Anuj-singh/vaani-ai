@@ -1,5 +1,5 @@
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   AudioLines,
@@ -67,6 +67,22 @@ function audioBufferToWav(buffer) {
 }
 
 export default function App() {
+  
+  const [replayCount, setReplayCount] = useState(0);
+  const [hasReplay, setHasReplay] = useState(false);
+  const [isReplayPlaying, setIsReplayPlaying] = useState(false);
+
+  const replayAudioRef = useRef(null);
+  const orbPressActiveRef = useRef(false);
+  const stopAfterStartRef = useRef(false);
+  useEffect(() => {
+    return () => {
+      if (replayAudioRef.current) {
+       replayAudioRef.current.pause();
+       replayAudioRef.current = null;
+      }
+    };
+  }, []);
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [direction, setDirection] = useState("hi-en");
@@ -170,6 +186,26 @@ export default function App() {
   const audioChunksRef = useRef([]);
 
   
+async function playAudioBlob(blob) {
+  const audioUrl = URL.createObjectURL(blob);
+  const audio = new Audio(audioUrl);
+
+  setIsReplayPlaying(true);
+
+  try {
+    await new Promise((resolve, reject) => {
+      audio.onended = resolve;
+      audio.onerror = () =>
+        reject(new Error("Unable to play the generated audio."));
+
+      audio.play().catch(reject);
+    });
+  } finally {
+    URL.revokeObjectURL(audioUrl);
+    setIsReplayPlaying(false);
+  }
+}
+
 async function speakTranslation(text) {
   const response = await fetch(`${API_BASE}/api/tts`, {
     method: "POST",
@@ -188,8 +224,11 @@ async function speakTranslation(text) {
   }
 
   const audioBlob = await response.blob();
-  const audioUrl = URL.createObjectURL(audioBlob);
-  const audio = new Audio(audioUrl);
+
+  // Save the generated audio for replay.
+  replayAudioRef.current = audioBlob;
+  setReplayCount(0);
+  setHasReplay(true);
 
   setStatus(
     isHindiToEnglish
@@ -197,20 +236,40 @@ async function speakTranslation(text) {
       : "Your Hindi translation is being spoken"
   );
 
+  await playAudioBlob(audioBlob);
+}
+
+async function replayTranslation() {
+  if (
+    !replayAudioRef.current ||
+    replayCount >= 3 ||
+    isReplayPlaying ||
+    isProcessing
+  ) {
+    return;
+  }
+
+  setReplayCount((count) => count + 1);
+
+  setStatus(
+    isHindiToEnglish
+      ? "अनुवाद दोबारा सुनाया जा रहा है"
+      : "Playing your translation again"
+  );
+
   try {
-    await new Promise((resolve, reject) => {
-      audio.onended = resolve;
-      audio.onerror = () =>
-        reject(new Error("Unable to play the generated audio."));
-      audio.play().catch(reject);
-    });
-  } finally {
-    URL.revokeObjectURL(audioUrl);
+    await playAudioBlob(replayAudioRef.current);
+  } catch (error) {
+    console.error("Replay error:", error);
+    setStatus("Unable to replay the translation.");
   }
 }
 
 async function processRecording(recordedBlob) {
   setIsProcessing(true);
+  replayAudioRef.current = null;
+  setHasReplay(false);
+  setReplayCount(0);
 
   try {
     setStatus(ui.preparing);
@@ -383,8 +442,18 @@ async function processRecording(recordedBlob) {
       };
 
       recorder.start();
-      setIsRecording(true);
-      setStatus(ui.listeningStatus);
+
+      if (
+       stopAfterStartRef.current ||
+       !orbPressActiveRef.current
+    ) {
+       stopAfterStartRef.current = false;
+       recorder.stop();
+       return;
+      }
+
+    setIsRecording(true);
+    setStatus(ui.listeningStatus);
     } catch (error) {
       if (stream) {
         stream.getTracks().forEach((track) => track.stop());
@@ -414,7 +483,25 @@ async function processRecording(recordedBlob) {
       : isProcessing
         ? "processing"
         : "idle";
+  function handleOrbPressStart() {
+  if (isProcessing || isRecording || isReplayPlaying) return;
 
+  orbPressActiveRef.current = true;
+  stopAfterStartRef.current = false;
+
+  startListening();
+}
+
+function handleOrbPressEnd() {
+  orbPressActiveRef.current = false;
+
+  if (isRecording) {
+    stopListening();
+  } else {
+    // Handles releasing before microphone permission resolves.
+    stopAfterStartRef.current = true;
+  }
+}
   return (
     <main className="app-shell">
       <div className="ambient ambient-one" aria-hidden="true" />
@@ -539,20 +626,49 @@ async function processRecording(recordedBlob) {
             </div>
             <div className="orb-orbit orbit-three" />
 
-            <div className="voice-orb">
-              <div className="orb-shine" />
-              <div className="orb-core">
-                {isRecording ? (
-                  <Mic size={31} strokeWidth={1.8} />
-                ) : isSpeaking ? (
-                  <Volume2 size={31} strokeWidth={1.8} />
-                ) : isProcessing ? (
-                  <Waves size={31} strokeWidth={1.8} />
-                ) : (
-                  <AudioLines size={31} strokeWidth={1.8} />
-                )}
-              </div>
-            </div>
+           <button
+             type="button"
+             className="voice-orb"
+             aria-label={isRecording ? "Release to stop recording" : "Press and hold to speak"}
+             aria-pressed={isRecording}
+             disabled={isProcessing || isReplayPlaying}
+             onPointerDown={(event) => {
+              event.preventDefault();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              handleOrbPressStart();
+           }}
+           onPointerUp={handleOrbPressEnd}
+           onPointerCancel={handleOrbPressEnd}
+           onKeyDown={(event) => {
+             if (
+               (event.key === " " || event.key === "Enter") &&
+               !event.repeat
+            ) {
+              event.preventDefault();
+              handleOrbPressStart();
+            }
+          }}
+          onKeyUp={(event) => {
+           if (event.key === " " || event.key === "Enter") {
+            event.preventDefault();
+           handleOrbPressEnd();
+        }
+      }}
+     >
+      <div className="orb-shine" />
+
+      <div className="orb-core">
+        {isRecording ? (
+          <Mic size={31} strokeWidth={1.8} />
+        ) : isSpeaking ? (
+          <Volume2 size={31} strokeWidth={1.8} />
+        ) : isProcessing ? (
+          <Waves size={31} strokeWidth={1.8} />
+        ) : (
+          <AudioLines size={31} strokeWidth={1.8} />
+        )}
+      </div>
+     </button>
 
             <div className="orb-floor" />
           </div>
@@ -583,44 +699,55 @@ async function processRecording(recordedBlob) {
           </div>
 
           <div className="mic-action-area">
-            <button
-              className={`mic-button ${isRecording ? "button-recording" : ""}`}
-              onClick={isRecording ? stopListening : startListening}
-              disabled={isProcessing}
-              type="button"
-            >
-              {isProcessing ? (
-                <span className="button-spinner" />
-              ) : isRecording ? (
-                <span className="stop-square" />
-              ) : (
-                <Mic size={20} />
-              )}
 
-              <span>
-                {isProcessing
-                  ? ui.translating
-                  : isRecording
-                    ? ui.stop
-                    : ui.tapSpeak}
-              </span>
+           <button
+             type="button"
+             className="replay-button"
+             onClick={replayTranslation}
+             disabled={
+               !hasReplay ||
+               replayCount >= 3 ||
+               isProcessing ||
+               isReplayPlaying
+             }
+           >
+             {isReplayPlaying ? (
+              <span className="button-spinner" />
+            ) : (
+              <Headphones size={20} />
+           )}
 
-              {!isRecording && !isProcessing && (
-                <span className="button-shortcut">
-                  <ArrowDown size={15} />
-                </span>
-              )}
+            <span>
+             {isReplayPlaying
+               ? isHindiToEnglish
+                 ? "फिर से सुन रहे हैं..."
+                 : "Playing again..."
+                 : isHindiToEnglish
+                 ? "अनुवाद दोबारा सुनें"
+                 : "Replay translation"}
+             </span>
             </button>
 
-            <p className="mic-hint">
-              {isRecording
-                ? ui.finish
-                : isProcessing
-                  ? ui.wait
-                   : isHindiToEnglish
-                    ? "हिंदी में बोलें · पूरा होने पर रोकें"
-                     : "Speak in English · Tap stop when you're done"}
-            </p>
+            <p className="replay-counter">
+             {hasReplay
+               ? isHindiToEnglish
+                 ? `${3 - replayCount} बार फिर सुन सकते हैं`
+                 : `${3 - replayCount} replays remaining`
+                : isHindiToEnglish
+                 ? "अनुवाद पूरा होने पर फिर सुनें"
+                 : "Replay will be available after translation"}
+             </p>
+
+             <p className="mic-hint">
+               {isRecording
+                 ? ui.listeningStatus
+                 : isProcessing
+                 ? ui.wait
+                 : isHindiToEnglish
+                 ? "बोलने के लिए ऊपर दिए गए गोले को दबाकर रखें"
+                 : "Press and hold the circle above to speak"}
+             </p>
+
           </div>
 
           <div className="card-footer">
