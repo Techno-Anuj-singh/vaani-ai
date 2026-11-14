@@ -1,4 +1,3 @@
-
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
 :root {
@@ -143,8 +142,8 @@ button:disabled {
   line-height: 1;
 }
 
-.brand-copy strong > span,
-.footer-brand > span {
+.brand-copy strong>span,
+.footer-brand>span {
   color: var(--cyan);
 }
 
@@ -277,17 +276,34 @@ button:disabled {
 
 .language-flow {
   display: grid;
-  grid-template-columns: 1fr 40px 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
+  gap: 16px;
   margin-top: 25px;
-  padding: 18px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.065);
-  border-radius: 17px;
-  background: rgba(5, 7, 14, 0.35);
+  padding: 18px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: rgba(5, 7, 14, 0.4);
 }
 
 .language-block {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.language-block:first-child {
+  align-items: flex-start;
+}
+
+.language-block.language-target {
+  align-items: flex-end;
+  text-align: right;
+  padding-left: 0;
+}
+
+.language-block.language-target .language-name {
+  flex-direction: row-reverse;
 }
 
 .language-caption {
@@ -326,7 +342,7 @@ button:disabled {
   background: rgba(77, 212, 204, 0.09);
 }
 
-.language-name > span:last-child {
+.language-name>span:last-child {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -344,26 +360,68 @@ button:disabled {
   font-size: 11px;
 }
 
-.flow-connector {
+.language-switch-wrap {
   display: flex;
   align-items: center;
-  flex-direction: column;
-  gap: 3px;
-  color: #8e92ac;
+  justify-content: center;
+  justify-self: center;
+  align-self: center;
+  margin: 14px auto 0;
+  position: relative;
+  z-index: 2;
 }
 
-.flow-connector span {
-  width: 1px;
-  height: 8px;
-  background: linear-gradient(180deg, transparent, #66668c);
-}
-
-.flow-connector svg {
+.direction-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid rgba(117, 238, 229, 0.28);
+  background: linear-gradient(135deg, rgba(165, 155, 255, 0.15), rgba(117, 238, 229, 0.12));
   color: var(--cyan);
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.direction-toggle-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.06);
+  border-color: rgba(117, 238, 229, 0.65);
+  background: linear-gradient(135deg, rgba(165, 155, 255, 0.26), rgba(117, 238, 229, 0.24));
+  box-shadow: 0 0 24px rgba(117, 238, 229, 0.35), 0 8px 22px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
+
+.direction-toggle-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.95);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.direction-toggle-btn:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 4px;
+}
+
+.direction-toggle-btn .toggle-icon {
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+
+.direction-toggle-btn.is-swapped .toggle-icon {
+  transform: rotate(180deg);
+}
+
+.direction-toggle-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .language-target {
-  padding-left: 8px;
+  padding-left: 0;
 }
 
 .orb-stage {
@@ -371,16 +429,17 @@ button:disabled {
   display: grid;
   place-items: center;
   width: 100%;
-  height: 248px;
+  height: 320px;
   margin: 1px auto 0;
   isolation: isolate;
+  overflow: visible;
 }
 
 .orb-halo {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 180px;
+  width: 1800px;
   height: 180px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
@@ -441,9 +500,29 @@ button:disabled {
   box-shadow: 0 0 28px rgba(175, 167, 255, 0.22);
 }
 
+/* Depth layers — back half behind orb, front half in front */
+.orb-depth-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.depth-back {
+  z-index: 1;
+  /* Show only the top half of each ring (recedes behind the orb) */
+  clip-path: polygon(-10% -10%, 110% -10%, 110% 50%, -10% 50%);
+  opacity: 0.72;
+}
+
+.depth-front {
+  z-index: 3;
+  /* Show only the bottom half of each ring (comes in front of the orb) */
+  clip-path: polygon(-10% 50%, 110% 50%, 110% 110%, -10% 110%);
+  pointer-events: none;
+}
+
 .orb-orbit {
   position: absolute;
-  z-index: 1;
   left: 50%;
   top: 50%;
   border: 1px solid rgba(154, 143, 255, 0.26);
@@ -452,25 +531,26 @@ button:disabled {
 }
 
 .orbit-one {
-  width: 164px;
-  height: 164px;
-  transform: translate(-50%, -50%) rotateX(66deg) rotate(-20deg);
-  animation: orbit-spin 14s linear infinite;
+  width: 210px;
+  height: 210px;
+  transform: translate(-50%, -50%) rotateX(68deg) rotate(-20deg);
+  animation: orbit-spin-one 14s linear infinite;
 }
 
 .orbit-two {
-  width: 193px;
-  height: 146px;
+  width: 265px;
+  height: 265px;
   border-color: rgba(113, 235, 226, 0.24);
-  transform: translate(-50%, -50%) rotateX(62deg) rotate(55deg);
-  animation: orbit-spin 18s linear infinite reverse;
+  transform: translate(-50%, -50%) rotateX(68deg) rotate(55deg);
+  animation: orbit-spin-two 20s linear infinite;
 }
 
 .orbit-three {
-  width: 212px;
-  height: 92px;
+  width: 320px;
+  height: 320px;
   border-color: rgba(173, 148, 255, 0.19);
-  transform: translate(-50%, -50%) rotate(-29deg);
+  transform: translate(-50%, -50%) rotateX(68deg) rotate(-29deg);
+  /* stationary — no animation */
 }
 
 .orbit-one span,
@@ -574,7 +654,7 @@ button:disabled {
   letter-spacing: 1.65px;
 }
 
-.state-indicator > span {
+.state-indicator>span {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -751,7 +831,7 @@ button:disabled {
   background: rgba(117, 238, 229, 0.06);
 }
 
-.step-item > span:last-child {
+.step-item>span:last-child {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -830,6 +910,7 @@ button:disabled {
     opacity: 0;
     transform: translateY(14px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -837,37 +918,89 @@ button:disabled {
 }
 
 @keyframes orb-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
 }
 
 @keyframes orb-listen {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.065); }
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.065);
+  }
 }
 
 @keyframes orb-process {
-  0%, 100% { transform: scale(0.97) rotate(-3deg); }
-  50% { transform: scale(1.04) rotate(3deg); }
+
+  0%,
+  100% {
+    transform: scale(0.97) rotate(-3deg);
+  }
+
+  50% {
+    transform: scale(1.04) rotate(3deg);
+  }
 }
 
 @keyframes orb-speak {
-  from { transform: scale(0.98); }
-  to { transform: scale(1.055); }
+  from {
+    transform: scale(0.98);
+  }
+
+  to {
+    transform: scale(1.055);
+  }
 }
 
-@keyframes orbit-spin {
-  from { rotate: 0deg; }
-  to { rotate: 360deg; }
+/* orbit-one: forward rotation, locked center via full transform chain */
+@keyframes orbit-spin-one {
+  from {
+    transform: translate(-50%, -50%) rotateX(68deg) rotate(-20deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotateX(68deg) rotate(340deg);
+  }
+}
+
+/* orbit-two: reverse rotation */
+@keyframes orbit-spin-two {
+  from {
+    transform: translate(-50%, -50%) rotateX(68deg) rotate(55deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotateX(68deg) rotate(-305deg);
+  }
 }
 
 @keyframes halo-breathe {
-  0%, 100% { opacity: 0.65; transform: translate(-50%, -50%) scale(0.9); }
-  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (min-width: 900px) {
@@ -926,10 +1059,20 @@ button:disabled {
   }
 
   .language-flow {
-    grid-template-columns: 1fr 28px 1fr;
-    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 10px;
     margin-top: 21px;
-    padding: 15px 10px;
+    padding: 15px 12px;
+  }
+
+  .language-switch-wrap {
+    margin-top: 10px;
+  }
+
+  .direction-toggle-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
   }
 
   .language-name {
@@ -956,7 +1099,7 @@ button:disabled {
   }
 
   .orb-stage {
-    height: 222px;
+    height: 265px;
   }
 
   .voice-orb {
@@ -965,18 +1108,18 @@ button:disabled {
   }
 
   .orbit-one {
-    width: 146px;
-    height: 146px;
+    width: 170px;
+    height: 170px;
   }
 
   .orbit-two {
-    width: 173px;
-    height: 130px;
+    width: 215px;
+    height: 215px;
   }
 
   .orbit-three {
-    width: 184px;
-    height: 82px;
+    width: 260px;
+    height: 260px;
   }
 
   .orb-halo {
@@ -1089,6 +1232,7 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -1102,6 +1246,7 @@ button:disabled {
 
 /* Final mobile layout fix */
 @media (max-width: 600px) {
+
   /* Keep the header brand and status visible */
   .topbar {
     width: calc(100% - 24px);
@@ -1144,7 +1289,7 @@ button:disabled {
     text-align: left;
   }
 
-  .site-footer > * {
+  .site-footer>* {
     display: inline-block !important;
     min-width: 0;
   }
@@ -1161,7 +1306,7 @@ button:disabled {
     letter-spacing: 0.5px;
   }
 
-  .site-footer > span:nth-child(2) {
+  .site-footer>span:nth-child(2) {
     display: inline-block !important;
     flex: 1;
     text-align: center;
@@ -1250,11 +1395,9 @@ button:disabled {
   border: 1px solid rgba(165, 155, 255, 0.45);
   border-radius: 15px;
   color: #f4f2ff;
-  background: linear-gradient(
-    110deg,
-    rgba(116, 100, 218, 0.9),
-    rgba(75, 117, 164, 0.9)
-  );
+  background: linear-gradient(110deg,
+      rgba(116, 100, 218, 0.9),
+      rgba(75, 117, 164, 0.9));
   box-shadow: 0 8px 28px rgba(111, 95, 255, 0.14);
   font-size: 14px;
   font-weight: 700;
@@ -1287,10 +1430,127 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .orb-listening .orbit-one,
   .orb-listening .orbit-two,
   .orb-processing .orbit-one,
   .orb-processing .orbit-two {
     animation-duration: 0.01ms;
+  }
+}
+
+
+/* =====================================
+   PLANET-STYLE ORB ORBIT ANIMATION
+   ===================================== */
+
+/* Give the rings enough vertical space */
+.orb-stage {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+
+/* All rings share the exact orb center */
+.orb-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Ring 1 - rotating */
+.orbit-one {
+  width: 260px;
+  height: 260px;
+  transform: translate(-50%, -50%) rotateX(66deg) rotate(-20deg);
+  animation: orbit-one-revolve 14s linear infinite;
+}
+
+/* Ring 2 - rotating in the opposite direction */
+.orbit-two {
+  width: 320px;
+  height: 230px;
+  transform: translate(-50%, -50%) rotateX(62deg) rotate(55deg);
+  animation: orbit-two-revolve 18s linear infinite;
+}
+
+/* Ring 3 - stationary */
+.orbit-three {
+  width: 340px;
+  height: 150px;
+  transform: translate(-50%, -50%) rotate(-29deg);
+  animation: none;
+}
+
+/* Rotate around the exact center without shifting position */
+@keyframes orbit-one-revolve {
+  from {
+    transform: translate(-50%, -50%) rotateX(66deg) rotate(-20deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotateX(66deg) rotate(340deg);
+  }
+}
+
+@keyframes orbit-two-revolve {
+  from {
+    transform: translate(-50%, -50%) rotateX(62deg) rotate(55deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotateX(62deg) rotate(415deg);
+  }
+}
+
+/* Faster movement while listening */
+.orb-listening .orbit-one {
+  animation-duration: 5s;
+}
+
+.orb-listening .orbit-two {
+  animation-duration: 6s;
+}
+
+/* Slower movement while processing */
+.orb-processing .orbit-one {
+  animation-duration: 9s;
+}
+
+.orb-processing .orbit-two {
+  animation-duration: 11s;
+}
+
+/* Speaking animation */
+.orb-speaking .orbit-one,
+.orb-speaking .orbit-two {
+  animation-duration: 4s;
+}
+
+/* Mobile: keep every ring inside the card */
+@media (max-width: 600px) {
+  .orb-stage {
+    height: 300px;
+  }
+
+  .orbit-one {
+    width: min(220px, calc(100vw - 100px));
+    height: min(220px, calc(100vw - 100px));
+  }
+
+  .orbit-two {
+    width: min(265px, calc(100vw - 100px));
+    height: min(195px, calc(100vw - 100px));
+  }
+
+  .orbit-three {
+    width: min(275px, calc(100vw - 100px));
+    height: 125px;
   }
 }

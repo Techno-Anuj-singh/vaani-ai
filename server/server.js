@@ -6,6 +6,10 @@ const multer = require("multer");
 
 const app = express();
 
+function logTiming(label, startTime) {
+  console.log(`[TIMING] ${label}: ${Date.now() - startTime} ms`);
+}
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -60,6 +64,8 @@ app.post("/api/stt", upload.single("audio"), async (req, res) => {
 
     form.append("language_code", req.body.languageCode || "hi-IN");
 
+    const sttStart = Date.now();
+
     const upstream = await fetch("https://api.vachana.ai/stt/v3", {
       method: "POST",
       headers: {
@@ -67,6 +73,7 @@ app.post("/api/stt", upload.single("audio"), async (req, res) => {
       },
       body: form,
     });
+    logTiming("Gnani STT response", sttStart);
 
     const responseText = await upstream.text();
 
@@ -121,7 +128,8 @@ app.post("/api/tts", async (req, res) => {
         error: "Unsupported language. Use hi-IN or en-IN.",
       });
     }
-
+    
+    const ttsStart = Date.now();
     const upstream = await fetch(
       "https://api.vachana.ai/api/v1/tts/inference",
       {
@@ -146,6 +154,7 @@ app.post("/api/tts", async (req, res) => {
         }),
       }
     );
+    logTiming("Gnani TTS response", ttsStart);
 
     if (!upstream.ok) {
       const details = await upstream.text();
@@ -159,6 +168,7 @@ app.post("/api/tts", async (req, res) => {
     }
 
 const audioBuffer = Buffer.from(await upstream.arrayBuffer());
+console.log("[TIMING] TTS audio download:", audioBuffer.length, "bytes");
 
     res.set("Content-Type", "audio/wav");
     res.set("Content-Length", audioBuffer.length);
@@ -217,7 +227,7 @@ app.post("/api/translate", async (req, res) => {
         error: "Translation service is not configured.",
       });
     }
-
+    const translationStart = Date.now();
     const response = await fetch(scriptUrl, {
       method: "POST",
       headers: {
@@ -231,6 +241,7 @@ app.post("/api/translate", async (req, res) => {
       }),
       redirect: "follow",
     });
+    logTiming("Google translation response", translationStart);
 
     const data = await response.json();
 

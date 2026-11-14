@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDown,
+  ArrowLeftRight,
   AudioLines,
   Check,
   Headphones,
@@ -539,6 +539,12 @@ function handleOrbPressEnd() {
 
           <p>{ui.intro}</p>
 
+          <div className="hero-proof" aria-label="Vaani AI product highlights">
+            <span><span className="proof-dot" /> Real-time voice AI</span>
+            <span><span className="proof-divider" /> Hindi ↔ English</span>
+            <span><span className="proof-divider" /> Audio-first</span>
+          </div>
+
         </div>
 
         <section className="translator-card" aria-label="Voice translator">
@@ -551,31 +557,8 @@ function handleOrbPressEnd() {
               <ShieldCheck size={14} />
               {ui.secure}
             </span>
+            <span className="session-pill"><span /> Ready to translate</span>
           </div>
-          <button
-           type="button"
-            className="direction-switch"
-             onClick={() => {
-              if (isRecording || isProcessing) return;
-
-              setDirection((current) =>
-               current === "hi-en" ? "en-hi" : "hi-en"
-              );
-
-              setStatus(
-                direction === "hi-en"
-                  ? "Ready when you are"
-                  : "बात करने के लिए तैयार"
-              );
-            }}
-            disabled={isRecording || isProcessing}
-          >
-            <Languages size={17} />
-            {isHindiToEnglish
-               ? "अंग्रेज़ी में अनुवाद करें"
-               : "Translate into Hindi"}
-            <ArrowDown size={16} />
-          </button>
 
           <div className="language-flow">
            <div className="language-block">
@@ -593,11 +576,38 @@ function handleOrbPressEnd() {
             </div>
           </div>
 
-          <div className="flow-connector" aria-hidden="true">
-            <span />
-            <ArrowDown size={16} />
-            <span />
-              </div>
+          <div className="language-switch-wrap">
+            <button
+              type="button"
+              className={`direction-toggle-btn ${!isHindiToEnglish ? "is-swapped" : ""}`}
+              onClick={() => {
+                if (isRecording || isProcessing) return;
+
+                setDirection((current) =>
+                  current === "hi-en" ? "en-hi" : "hi-en"
+                );
+
+                setStatus(
+                  direction === "hi-en"
+                    ? "Ready when you are"
+                    : "बात करने के लिए तैयार"
+                );
+              }}
+              disabled={isRecording || isProcessing}
+              aria-label={
+                isHindiToEnglish
+                  ? "Switch translation direction to English to Hindi"
+                  : "अनुवाद की दिशा हिंदी से अंग्रेज़ी में बदलें"
+              }
+              title={
+                isHindiToEnglish
+                  ? "Hindi ⇄ English (Click to swap)"
+                  : "English ⇄ Hindi (बदलने के लिए क्लिक करें)"
+              }
+            >
+              <ArrowLeftRight size={17} className="toggle-icon" />
+            </button>
+          </div>
 
               <div className="language-block language-target">
                <span className="language-caption">{ui.targetCaption}</span>
@@ -618,57 +628,71 @@ function handleOrbPressEnd() {
           <div className={`orb-stage orb-${orbMode}`}>
             <div className="orb-halo halo-one" />
             <div className="orb-halo halo-two" />
-            <div className="orb-orbit orbit-one">
-              <span />
-            </div>
-            <div className="orb-orbit orbit-two">
-              <span />
-            </div>
-            <div className="orb-orbit orbit-three" />
 
-           <button
-             type="button"
-             className="voice-orb"
-             aria-label={isRecording ? "Release to stop recording" : "Press and hold to speak"}
-             aria-pressed={isRecording}
-             disabled={isProcessing || isReplayPlaying}
-             onPointerDown={(event) => {
-              event.preventDefault();
-              event.currentTarget.setPointerCapture(event.pointerId);
-              handleOrbPressStart();
-           }}
-           onPointerUp={handleOrbPressEnd}
-           onPointerCancel={handleOrbPressEnd}
-           onKeyDown={(event) => {
-             if (
-               (event.key === " " || event.key === "Enter") &&
-               !event.repeat
-            ) {
-              event.preventDefault();
-              handleOrbPressStart();
-            }
-          }}
-          onKeyUp={(event) => {
-           if (event.key === " " || event.key === "Enter") {
-            event.preventDefault();
-           handleOrbPressEnd();
-        }
-      }}
-     >
-      <div className="orb-shine" />
+            {/* Back halves of rings — rendered behind the orb */}
+            <div className="orb-depth-layer depth-back" aria-hidden="true">
+              <div className="orb-orbit orbit-three" />
+              <div className="orb-orbit orbit-two">
+                <span />
+              </div>
+              <div className="orb-orbit orbit-one">
+                <span />
+              </div>
+            </div>
 
-      <div className="orb-core">
-        {isRecording ? (
-          <Mic size={31} strokeWidth={1.8} />
-        ) : isSpeaking ? (
-          <Volume2 size={31} strokeWidth={1.8} />
-        ) : isProcessing ? (
-          <Waves size={31} strokeWidth={1.8} />
-        ) : (
-          <AudioLines size={31} strokeWidth={1.8} />
-        )}
-      </div>
-     </button>
+            <button
+              type="button"
+              className="voice-orb"
+              aria-label={isRecording ? "Release to stop recording" : "Press and hold to speak"}
+              aria-pressed={isRecording}
+              disabled={isProcessing || isReplayPlaying}
+              onPointerDown={(event) => {
+                event.preventDefault();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                handleOrbPressStart();
+              }}
+              onPointerUp={handleOrbPressEnd}
+              onPointerCancel={handleOrbPressEnd}
+              onKeyDown={(event) => {
+                if (
+                  (event.key === " " || event.key === "Enter") &&
+                  !event.repeat
+                ) {
+                  event.preventDefault();
+                  handleOrbPressStart();
+                }
+              }}
+              onKeyUp={(event) => {
+                if (event.key === " " || event.key === "Enter") {
+                  event.preventDefault();
+                  handleOrbPressEnd();
+                }
+              }}
+            >
+              <div className="orb-shine" />
+              <div className="orb-core">
+                {isRecording ? (
+                  <Mic size={31} strokeWidth={1.8} />
+                ) : isSpeaking ? (
+                  <Volume2 size={31} strokeWidth={1.8} />
+                ) : isProcessing ? (
+                  <Waves size={31} strokeWidth={1.8} />
+                ) : (
+                  <AudioLines size={31} strokeWidth={1.8} />
+                )}
+              </div>
+            </button>
+
+            {/* Front halves of rings — rendered in front of the orb */}
+            <div className="orb-depth-layer depth-front" aria-hidden="true">
+              <div className="orb-orbit orbit-three" />
+              <div className="orb-orbit orbit-two">
+                <span />
+              </div>
+              <div className="orb-orbit orbit-one">
+                <span />
+              </div>
+            </div>
 
             <div className="orb-floor" />
           </div>
